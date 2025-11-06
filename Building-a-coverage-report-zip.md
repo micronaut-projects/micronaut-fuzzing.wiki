@@ -1,0 +1,24 @@
+- Create a VM with 200G of disk space (corpus is 42G at time of writing)
+  - Use `parted` to expand the lvm partition
+  - Expand the lvm physical volume: `sudo pvresize /dev/sda3`
+  - Expand the lvm logical volume: `sudo lvresize -l +100%FREE /dev/mapper/ocivolume-root`
+  - Expand file system: `sudo xfs_growfs /dev/mapper/ocivolume-root`
+- [Install gcloud CLI](https://docs.cloud.google.com/sdk/docs/install#rpm)
+- Sign into gcloud: `gcloud init`
+- Download corpus: `gcloud storage cp -R gs://micronaut-corpus.clusterfuzz-external.appspot.com .`
+- If running coverage locally:
+  - Package corpus: `tar czfv corpus.tar.gz micronaut-corpus.clusterfuzz-external.appspot.com`
+  - In `OSS-Fuzz/build/corpus/micronaut`:
+    - Download corpus: `scp opc@xxxx:corpus.tar.gz .`
+    - Extract: `tar -xzv --transform='s@micronaut-corpus.clusterfuzz-external.appspot.com/libFuzzer/micronaut_@@' --show-transformed-names --overwrite -f corpus.tar.gz`
+    - `rm corpus.tar.gz`
+- If running coverage remotely:
+  - Enable EPEL repo for htop: `dnf repolist --all | grep EPEL && dnf config-manager --enable ol10_u0_developer_EPEL`
+  - `sudo dnf install git podman-docker htop python3-pip zip`
+  - `git clone https://github.com/google/oss-fuzz.git`
+  - work around https://github.com/google/oss-fuzz/issues/14151#issuecomment-3497084623
+  - Move coverage files (thanks cline): `mkdir -p oss-fuzz/build/corpus/micronaut && find micronaut-corpus.clusterfuzz-external.appspot.com/libFuzzer -mindepth 1 -maxdepth 1 -type d -name 'micronaut_*' -print0 | xargs -0 -I% bash -lc 'src="$1"; base="${src##*/}"; fuzzer="${base#micronaut_}"; dest="oss-fuzz/build/corpus/micronaut/$fuzzer"; mkdir -p "$dest"; find "$src" -type f -exec mv -f -t "$dest" {} +' _ %`
+- Build image: `python3 infra/helper.py build_image micronaut`
+- Build fuzzers: `python3 infra/helper.py build_fuzzers micronaut`
+- Build coverage: `python3 infra/helper.py coverage micronaut --no-corpus-download`
+- Zip report: `zip -r coverage-report.zip build/out/micronaut/report/linux`
