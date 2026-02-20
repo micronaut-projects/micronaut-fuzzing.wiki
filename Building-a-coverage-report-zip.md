@@ -20,5 +20,9 @@
   - Move coverage files (thanks cline): `mkdir -p oss-fuzz/build/corpus/micronaut && find micronaut-corpus.clusterfuzz-external.appspot.com/libFuzzer -mindepth 1 -maxdepth 1 -type d -name 'micronaut_*' -print0 | xargs -0 -I% bash -lc 'src="$1"; base="${src##*/}"; fuzzer="${base#micronaut_}"; dest="oss-fuzz/build/corpus/micronaut/$fuzzer"; mkdir -p "$dest"; find "$src" -type f -exec mv -f -t "$dest" {} +' _ %`
 - Build image: `python3 infra/helper.py build_image micronaut`
 - Build fuzzers: `python3 infra/helper.py build_fuzzers micronaut`
+- To work around outdated jacoco version:
+  - Check out https://github.com/google/oss-fuzz/pull/14251
+  - `docker build -t gcr.io/oss-fuzz-base/base-runner:jacoco-update -f infra/base-images/base-runner/Dockerfile infra/base-images/base-runner`
+  - Add `--base-image-tag jacoco-update` to the coverage command below.
 - Build coverage: `python3 infra/helper.py coverage micronaut --no-corpus-download`
 - Zip report: `zip -r coverage-report.zip build/out/micronaut/report/linux`
